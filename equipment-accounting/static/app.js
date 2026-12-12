@@ -19,7 +19,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 statusSelect.value = "На складе";
             }
         }
-        ownerSelect.addEventListener("change", syncStatus);
+        ownerSelect.addEventListener("change", function () {
+            if (ownerSelect.value && statusSelect.value === "На складе") {
+                statusSelect.value = "В работе";
+            } else {
+                syncStatus();
+            }
+        });
+        statusSelect.addEventListener("change", function () {
+            if (statusSelect.value === "На складе") ownerSelect.value = "";
+        });
         syncStatus();
     }
 });

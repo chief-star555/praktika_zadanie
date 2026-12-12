@@ -22,6 +22,7 @@ def get_db():
     """
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
+    conn.create_function("casefold", 1, lambda value: value.casefold() if value is not None else None, deterministic=True)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 

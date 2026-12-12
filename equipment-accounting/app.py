@@ -115,12 +115,11 @@ def build_equipment_query(args):
     """
     params = []
 
-    # Поиск по названию или инвентарному номеру (LIKE, без учёта регистра
-    # для латиницы/цифр; для кириллицы SQLite LIKE регистронезависим
-    # только для ASCII — этого достаточно для учебных целей).
+    # SQLite LIKE сам по себе не учитывает регистр кириллицы.
+    # casefold нормализует Unicode с обеих сторон, параметры защищают от SQL-инъекций.
     if q:
-        sql += " AND (eq.title LIKE ? OR eq.inventory_number LIKE ?)"
-        like = f"%{q}%"
+        sql += " AND (casefold(eq.title) LIKE ? OR casefold(eq.inventory_number) LIKE ?)"
+        like = f"%{q.casefold()}%"
         params.extend([like, like])
 
     if status:

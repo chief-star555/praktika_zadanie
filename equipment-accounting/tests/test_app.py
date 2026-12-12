@@ -67,6 +67,9 @@ class ApplicationTests(unittest.TestCase):
 
     def test_filters_and_csv(self):
         self.assertIn('INV-2024-006', self.client.get('/?q=INV-2024-006').get_data(as_text=True))
+        for q in ('ноутбук', 'Ноутбук', 'НОУТБУК'):
+            self.assertIn('INV-2024-001', self.client.get('/', query_string={'q': q}).get_data(as_text=True))
+            self.assertIn('INV-2024-001', self.client.get('/export.csv', query_string={'q': q}).get_data(as_text=True))
         response = self.client.get('/export.csv?status=В+ремонте')
         self.assertEqual(response.status_code, 200)
         rows = list(csv.reader(io.StringIO(response.data.decode('utf-8-sig')), delimiter=';'))
