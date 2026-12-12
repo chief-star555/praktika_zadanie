@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Оборудование — Учёт оборудования{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Оборудование и рабочие места</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success btn-sm"
+           href="{{ url_for('export_csv', q=q, status=status, department_id=department_id, category=category) }}">
+            Экспорт CSV
+        </a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('equipment_new') }}">
+            + Добавить оборудование
+        </a>
+    </div>
+</div>
+
+<!-- Карточки статистики -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card stat-card stat-total h-100"><div class="card-body text-center">
+            <div class="stat-num">{{ stats.total }}</div>
+            <div class="stat-label">Всего единиц</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card stat-card stat-work h-100"><div class="card-body text-center">
+            <div class="stat-num">{{ stats.in_work }}</div>
+            <div class="stat-label">В работе</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card stat-card stat-repair h-100"><div class="card-body text-center">
+            <div class="stat-num">{{ stats.in_repair }}</div>
+            <div class="stat-label">В ремонте</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card stat-card stat-stock h-100"><div class="card-body text-center">
+            <div class="stat-num">{{ stats.in_stock }}</div>
+            <div class="stat-label">На складе</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card stat-card stat-people h-100"><div class="card-body text-center">
+            <div class="stat-num">{{ stats.employees }}</div>
+            <div class="stat-label">Сотрудников</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card stat-card stat-dept h-100"><div class="card-body text-center">
+            <div class="stat-num">{{ stats.departments }}</div>
+            <div class="stat-label">Отделов</div>
+        </div></div>
+    </div>
+</div>
+
+<!-- Поиск и фильтры (GET-форма: параметры уходят в URL) -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('index') }}" class="row g-2 align-items-end filters-form">
+            <div class="col-md-4">
+                <label class="form-label" for="q">Поиск</label>
+                <input class="form-control" id="q" name="q" type="search"
+                       placeholder="Название или инв. номер…" value="{{ q }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="status">Статус</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Все статусы</option>
+                    {% for s in statuses %}
+                        <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="department_id">Отдел</label>
+                <select class="form-select" id="department_id" name="department_id">
+                    <option value="">Все отделы</option>
+                    {% for d in departments %}
+                        <option value="{{ d.id }}" {% if department_id == d.id|string %}selected{% endif %}>
+                            {{ d.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="category">Категория</label>
+                <select class="form-select" id="category" name="category">
+                    <option value="">Все категории</option>
+                    {% for c in categories %}
+                        <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-primary flex-fill" type="submit">Найти</button>
+                <a class="btn btn-outline-secondary" href="{{ url_for('index') }}" title="Сбросить фильтры">✕</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Сводная таблица -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 equipment-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>Инв. номер</th>
+                        <th>Название</th>
+                        <th>Категория</th>
+                        <th>Статус</th>
+                        <th>Владелец</th>
+                        <th>Отдел</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% if items %}
+                    {% for item in items %}
+                    <tr class="status-{{ 'repair' if item.status == 'В ремонте' else ('stock' if item.status == 'На складе' else 'work') }}">
+                        <td data-label="Инв. номер"><code>{{ item.inventory_number }}</code></td>
+                        <td data-label="Название" class="fw-semibold">{{ item.title }}</td>
+                        <td data-label="Категория">{{ item.category }}</td>
+                        <td data-label="Статус">
+                            {% if item.status == 'В работе' %}
+                                <span class="badge badge-work">В работе</span>
+                            {% elif item.status == 'В ремонте' %}
+                                <span class="badge badge-repair">В ремонте</span>
+                            {% else %}
+                                <span class="badge badge-stock">На складе</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Владелец">
+                            {% if item.owner_name %}
+                                {{ item.owner_name }}
+                            {% else %}
+                                <span class="text-muted fst-italic">На складе</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Отдел">{{ item.department_name or '—' }}</td>
+                        <td data-label="Действия" class="item-actions">
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="{{ url_for('equipment_edit', equipment_id=item.id) }}">Редактировать</a>
+                            <form class="d-inline" method="post"
+                                  action="{{ url_for('equipment_delete', equipment_id=item.id) }}"
+                                  data-confirm="Удалить «{{ item.title }}» ({{ item.inventory_number }})?">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            Ничего не найдено. Попробуйте изменить запрос или
+                            <a href="{{ url_for('equipment_new') }}">добавьте оборудование</a>.
+                        </td>
+                    </tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="text-muted small">Показано {{ items|length }} из {{ total }} записей</span>
+        {% if total_pages > 1 %}
+        <nav aria-label="Пагинация">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('index', q=q, status=status, department_id=department_id, category=category, page=page - 1) }}">«</a>
+                </li>
+                {% for p in range(1, total_pages + 1) %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('index', q=q, status=status, department_id=department_id, category=category, page=p) }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('index', q=q, status=status, department_id=department_id, category=category, page=page + 1) }}">»</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

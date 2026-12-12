@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Отделы — Учёт оборудования{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Отделы</h1>
+
+<div class="row g-3">
+    {% for d in departments %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">{{ d.name }}</h2>
+                <p class="mb-1 text-muted">Сотрудников: <strong class="text-dark">{{ d.employees_count }}</strong></p>
+                <p class="mb-0 text-muted">Единиц техники: <strong class="text-dark">{{ d.equipment_count }}</strong></p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h2 class="h6">Как связаны данные</h2>
+        <p class="mb-0 small text-muted">
+            Каждый сотрудник (<code>employees</code>) принадлежит ровно одному отделу
+            (<code>department_id → departments.id</code>). Оборудование (<code>equipment</code>)
+            может быть закреплено за сотрудником (<code>employee_id → employees.id</code>)
+            или лежать на складе (<code>employee_id IS NULL</code>). Поэтому сводная таблица
+            строится через <code>LEFT JOIN</code> — техника без владельца не теряется.
+        </p>
+    </div>
+</div>
+{% endblock %}
